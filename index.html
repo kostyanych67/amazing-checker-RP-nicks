@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверка никнейма | Amazing Online</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e24;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #2b2b36;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+        h1 {
+            color: #4CAF50;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        input {
+            width: 90%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid transparent;
+            border-radius: 5px;
+            background-color: #1e1e24;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        input:focus {
+            border-color: #4CAF50;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 15px;
+            text-align: left;
+            line-height: 1.6;
+        }
+        .success { color: #4CAF50; }
+        .error { color: #ff4d4d; }
+        .info { color: #66b3ff; }
+        .loader {
+            display: none;
+            margin-top: 15px;
+            color: #ffb300;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Проверка RP Ника</h1>
+    <p style="color: #aaa; font-size: 14px; margin-top: -10px;">Формат: Имя_Фамилия (на англ.)</p>
+    <input type="text" id="nickname" placeholder="Например: Thomas_Shelby" autocomplete="off">
+    <button id="checkBtn" onclick="processNickname()">Проверить в интернете</button>
+    <div class="loader" id="loader">Ищем упоминания в подсетях интернета...</div>
+    <div id="result"></div>
+</div>
+
+<script>
+    // Таблица для перевода английских букв в русские звуки
+    const translitMap = {
+        'A':'А', 'B':'Б', 'C':'Ц', 'D':'Д', 'E':'Е', 'F':'Ф', 'G':'Г', 'H':'Х',
+        'I':'И', 'J':'Дж', 'K':'К', 'L':'Л', 'M':'М', 'N':'Н', 'O':'О', 'P':'П',
+        'Q':'Кв', 'R':'Р', 'S':'С', 'T':'Т', 'U':'У', 'V':'В', 'W':'В', 'X':'Кс',
+        'Y':'Й', 'Z':'З',
+        'a':'а', 'b':'б', 'c':'ц', 'd':'д', 'e':'е', 'f':'ф', 'g':'г', 'h':'х',
+        'i':'и', 'j':'дж', 'k':'к', 'l':'л', 'm':'м', 'n':'н', 'o':'о', 'p':'п',
+        'q':'кв', 'r':'р', 's':'с', 't':'т', 'u':'у', 'v':'в', 'w':'в', 'x':'кс',
+        'y':'й', 'z':'з', 'sh':'ш', 'ch':'ч', 'zh':'ж', 'ya':'я', 'yu':'ю', 'ts':'ц'
+    };
+
+    function transliterate(word) {
+        let result = '';
+        let i = 0;
+        while (i < word.length) {
+            let twoChars = word.substring(i, i + 2).toLowerCase();
+            if (translitMap[twoChars]) {
+                let mapped = translitMap[twoChars];
+                result += (i === 0) ? mapped.charAt(0).toUpperCase() + mapped.slice(1) : mapped;
+                i += 2;
+            } else {
+                let char = word[i];
+                result += translitMap[char] || char;
+                i++;
+            }
+        }
+        return result;
+    }
+
+    async function processNickname() {
+        const nickInput = document.getElementById('nickname').value.trim();
+        const resultDiv = document.getElementById('result');
+        const loader = document.getElementById('loader');
+        const btn = document.getElementById('checkBtn');
+
+        resultDiv.innerHTML = '';
+
+        // Регулярное выражение для проверки базового формата RolePlay
+        const rpRegex = /^[A-Z][a-z]+_[A-Z][a-z]+$/;
+        if (!rpRegex.test(nickInput)) {
+            resultDiv.innerHTML = '<span class="error">✖ Ошибка: Ник должен быть строго в формате Имя_Фамилия (английскими буквами, начиная с заглавных. Пример: Ivan_Ivanov).</span>';
+            return;
+        }
+
+        const parts = nickInput.split('_');
+        const nameRus = transliterate(parts[0]);
+        const surnameRus = transliterate(parts[1]);
+
+        // Включаем анимацию загрузки
+        btn.disabled = true;
+        loader.style.display = 'block';
+
+        try {
+            // Формируем ссылки для реального поиска по базам русской Википедии
+            const urlName = `https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(nameRus)}&format=json&origin=*`;
+            const urlSurname = `https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(surnameRus)}&format=json&origin=*`;
+
+            // Отправляем оба запроса одновременно в сеть
+            const [resName, resSurname] = await Promise.all([
+                fetch(urlName).then(res => res.json()),
+                fetch(urlSurname).then(res => res.json())
+            ]);
+
+            // Получаем количество найденных страниц (упоминаний) в сети
+            const nameHits = resName.query?.searchinfo?.totalhits || 0;
+            const surnameHits = resSurname.query?.searchinfo?.totalhits || 0;
+
+            // Логика проверки: если в энциклопедии вообще 0 упоминаний, имя/фамилия выдуманные
+            const nameOk = nameHits > 0;
+            const surnameOk = surnameHits > 0;
+
+            let html = `<span class="info">Перевод на русский: <b>${nameRus} ${surnameRus}</b></span><br><br>`;
+
+            if (nameOk && surnameOk) {
+                html += `<span class="success">✔ Имя <b>${nameRus}</b> существует (упоминаний в сети: ${nameHits}).</span><br>`;
+                html += `<span class="success">✔ Фамилия <b>${surnameRus}</b> существует (упоминаний в сети: ${surnameHits}).</span><br><br>`;
+                html += `<span class="success"><b>Вердикт:</b> Никнейм полностью подходит для игры на Amazing Online!</span>`;
+            } else {
+                if (!nameOk) {
+                    html += `<span class="error">✖ Имя <b>${nameRus}</b> не найдено в базах данных интернета (0 совпадений). Неправильное или вымышленное имя.</span><br>`;
+                } else {
+                    html += `<span class="success">✔ Имя <b>${nameRus}</b> существует.</span><br>`;
+                }
+
+                if (!surnameOk) {
+                    html += `<span class="error">✖ Фамилия <b>${surnameRus}</b> не найдена в базах данных интернета (0 совпадений). Неправильная или НонРП фамилия.</span><br>`;
+                } else {
+                    html += `<span class="success">✔ Фамилия <b>${surnameRus}</b> существует.</span><br>`;
+                }
+                
+                html += `<br><span class="error"><b>Вердикт:</b> Никнейм НЕ подходит для проекта. Измените проблемную часть.</span>`;
+            }
+
+            resultDiv.innerHTML = html;
+
+        } catch (error) {
+            resultDiv.innerHTML = '<span class="error">✖ Ошибка соединения: не удалось подключиться к серверам проверки. Проверьте интернет.</span>';
+            console.error(error);
+        } finally {
+            // Возвращаем кнопку в рабочее состояние
+            btn.disabled = false;
+            loader.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
